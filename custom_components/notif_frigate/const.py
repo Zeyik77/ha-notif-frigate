@@ -3,7 +3,7 @@
 from homeassistant.const import Platform
 
 DOMAIN = "notif_frigate"
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 PLATFORMS = [Platform.BUTTON, Platform.SENSOR, Platform.SWITCH]
 SUBENTRY_PERSON = "person"
 

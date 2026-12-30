@@ -1,5 +1,9 @@
 # Versions
 
+## 1.1.0
+
+- Une icône de caméra remplace le logo de Home Assistant dans les notifications (caméra barrée pour un silence).
+
 ## 1.0.0
 
 Première version.

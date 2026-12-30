@@ -189,7 +189,8 @@ class Recipient:
         self._send(
             f"{frigate.camera_label(self.hass, entity_id)} en silence",
             f"Plus de notification de cette caméra jusqu'à {dt_util.as_local(until):%H:%M}.",
-            {"tag": f"{DOMAIN}_silence_{camera}", "push": QUIET, "actions": [
+            {"tag": f"{DOMAIN}_silence_{camera}", "push": QUIET, "notification_icon": "mdi:cctv-off",
+             "color": "#607D8B", "actions": [
                 {"action": f"{ACTION_RESUME}|{self.id}|{camera}", "title": "Réactiver maintenant"},
             ]},
         )
@@ -257,6 +258,7 @@ class Recipient:
         payload = {"message": message, "data": {"ttl": 0, "priority": "high", **data}}
         if title:
             payload["title"] = title
+            payload["data"] = {**ICON, **payload["data"]}
         for target in self.options[CONF_PHONES]:
             service = target.removeprefix("notify.")
             if self.hass.services.has_service("notify", service):
@@ -280,7 +282,7 @@ class Recipient:
         payload = {
             "title": f"{frigate.camera_label(self.hass, entity_id)} : essai", "message": "Les notifications arrivent bien.",
             "data": {
-                "tag": f"{DOMAIN}_essai", "ttl": 0, "priority": "high", "url": live(entity_id),
+                **ICON, "tag": f"{DOMAIN}_essai", "ttl": 0, "priority": "high", "url": live(entity_id),
                 "clickAction": live(entity_id), "image": photo, "attachment": {"url": photo, "content-type": "jpeg"},
                 "actions": [{"action": "URI", "title": "Voir en direct", "uri": live(entity_id)}],
             },
@@ -397,6 +399,7 @@ class NotifManager:
         self.async_update()
 
 
+ICON = {"notification_icon": "mdi:cctv", "color": "#2196F3"}  # à la place du logo de Home Assistant
 QUIET = {"sound": "none", "interruption-level": "passive"}
 
 

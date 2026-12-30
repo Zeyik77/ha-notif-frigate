@@ -107,7 +107,7 @@ async def test_photo_puis_clip(ha, phone, freezer):
     assert data["title"] == "Avant : personne" and data["message"] == "Détection à 15:00"
     assert data["data"]["attachment"] == {
         "url": "/api/frigate/notifications/1.1-ev/thumbnail.jpg", "content-type": "jpeg"}
-    assert data["data"]["push"] == {}
+    assert data["data"]["push"] == {} and data["data"]["notification_icon"] == "mdi:cctv"
     assert data["data"]["actions"][0]["uri"] == "/?more-info-entity-id=camera.avant"
     await review(ha, "update")
     assert len(phone) == 1
@@ -203,6 +203,7 @@ async def test_silence_par_camera_et_redemarrage(ha, phone, freezer):
     await review(ha, "new")
     await press(ha, phone[0].data["data"]["actions"][1])
     assert phone[1].data["message"] == "Plus de notification de cette caméra jusqu'à 15:30."
+    assert phone[1].data["data"]["notification_icon"] == "mdi:cctv-off"
     await review(ha, "end")
     await later(ha, freezer, 6)
     assert len(phone) == 2  # pas de clip non plus
@@ -291,6 +292,7 @@ async def test_essai(ha, phone):
     await setup(ha)
     await ha.services.async_call("button", "press", {"entity_id": "button.notif_frigate_thomas_essai"}, blocking=True)
     assert phone[0].data["data"]["image"] == "/api/camera_proxy/camera.avant"
+    assert phone[0].data["data"]["notification_icon"] == "mdi:cctv"
 
 
 async def test_installation_et_modification(ha, phone, julie):

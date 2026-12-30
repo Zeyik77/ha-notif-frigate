@@ -32,6 +32,7 @@ Se règlent aussi par personne : objets signalés, alertes seulement ou aussi le
 ## Fonctionnement
 
 - **Une notification par détection** : la photo sonne, puis le clip la remplace sans son. Au-delà de 45 secondes, l'aperçu animé remplace le clip, trop lourd ; toucher la notification ouvre le clip entier.
+- **Icône de caméra** à la place du logo de Home Assistant, avec une version récente de l'application iPhone.
 - **Voir en direct** ouvre la caméra dans l'application.
 - **Silence** ne coupe que cette caméra, pour cette personne, et tient après un redémarrage.
 - **Les conditions sont vérifiées au début de la détection** : partir de chez soi ne déclenche pas de notification en cours de route.
