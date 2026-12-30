@@ -1,0 +1,18 @@
+{
+  "domain": "notif_frigate",
+  "name": "Notifications Frigate",
+  "codeowners": [
+    "@Zeyik77"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "mqtt"
+  ],
+  "documentation": "https://github.com/Zeyik77/ha-notif-frigate",
+  "integration_type": "service",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/Zeyik77/ha-notif-frigate/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "1.0.0"
+}

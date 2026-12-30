@@ -1,0 +1,294 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Shared settings",
+        "description": "Notifications come from Frigate detections received over MQTT.",
+        "data": {
+          "panel": "Alarm (optional)",
+          "topic": "Frigate MQTT prefix"
+        },
+        "data_description": {
+          "panel": "To notify or not depending on the alarm mode.",
+          "topic": "\"frigate\" unless topic_prefix was changed in Frigate."
+        }
+      },
+      "person": {
+        "title": "Phone and content",
+        "description": "Each person has their own cameras, conditions and silences.",
+        "data": {
+          "name": "Name",
+          "phones": "Phone",
+          "labels": "Objects to report",
+          "severity": "Event type",
+          "photo": "Photo",
+          "final": "When the detection ends",
+          "silence": "Silence button duration",
+          "cooldown": "Minimum delay between two notifications from a camera"
+        },
+        "data_description": {
+          "labels": "Empty: every object.",
+          "photo": "Anything but the thumbnail needs snapshots enabled in Frigate.",
+          "final": "The photo is replaced silently. Beyond 45 seconds, the animated preview replaces the clip, too large for a notification.",
+          "cooldown": "0: no delay."
+        }
+      },
+      "outside": {
+        "title": "Outdoor cameras",
+        "description": "An empty condition is ignored. Without any condition, every detection is reported.",
+        "data": {
+          "cameras": "Cameras",
+          "modes": "Only when the alarm is",
+          "persons": "Only when these people are away",
+          "start": "From",
+          "end": "Until",
+          "match": "Requires",
+          "zones": "Zones (optional)"
+        },
+        "data_description": {
+          "persons": "None of them may be home.",
+          "end": "The range may cross midnight, 22:00 to 07:00 for instance.",
+          "zones": "As camera/zone. A camera with no chosen zone is watched entirely."
+        }
+      },
+      "inside": {
+        "title": "Indoor cameras",
+        "description": "An empty condition is ignored. Without any condition, every detection is reported, even when you are home.",
+        "data": {
+          "cameras": "Cameras",
+          "modes": "Only when the alarm is",
+          "persons": "Only when these people are away",
+          "start": "From",
+          "end": "Until",
+          "match": "Requires",
+          "zones": "Zones (optional)"
+        },
+        "data_description": {
+          "persons": "None of them may be home.",
+          "end": "The range may cross midnight, 22:00 to 07:00 for instance.",
+          "zones": "As camera/zone. A camera with no chosen zone is watched entirely."
+        }
+      }
+    },
+    "error": {
+      "name_required": "Enter a name.",
+      "phone_required": "Choose at least one phone.",
+      "camera_required": "Choose at least one camera, outdoor or indoor.",
+      "hours": "Enter two different times, or none."
+    },
+    "abort": {
+      "no_mqtt": "Set up the MQTT integration first, on the same broker as Frigate."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Shared settings",
+        "description": "Notifications come from Frigate detections received over MQTT.",
+        "data": {
+          "panel": "Alarm (optional)",
+          "topic": "Frigate MQTT prefix"
+        },
+        "data_description": {
+          "panel": "To notify or not depending on the alarm mode.",
+          "topic": "\"frigate\" unless topic_prefix was changed in Frigate."
+        }
+      }
+    }
+  },
+  "config_subentries": {
+    "person": {
+      "entry_type": "Person",
+      "initiate_flow": {
+        "user": "Add a person",
+        "reconfigure": "Edit settings"
+      },
+      "step": {
+        "person": {
+          "title": "Phone and content",
+          "description": "Each person has their own cameras, conditions and silences.",
+          "data": {
+            "name": "Name",
+            "phones": "Phone",
+            "labels": "Objects to report",
+            "severity": "Event type",
+            "photo": "Photo",
+            "final": "When the detection ends",
+            "silence": "Silence button duration",
+            "cooldown": "Minimum delay between two notifications from a camera"
+          },
+          "data_description": {
+            "labels": "Empty: every object.",
+            "photo": "Anything but the thumbnail needs snapshots enabled in Frigate.",
+            "final": "The photo is replaced silently. Beyond 45 seconds, the animated preview replaces the clip, too large for a notification.",
+            "cooldown": "0: no delay."
+          }
+        },
+        "outside": {
+          "title": "Outdoor cameras",
+          "description": "An empty condition is ignored. Without any condition, every detection is reported.",
+          "data": {
+            "cameras": "Cameras",
+            "modes": "Only when the alarm is",
+            "persons": "Only when these people are away",
+            "start": "From",
+            "end": "Until",
+            "match": "Requires",
+            "zones": "Zones (optional)"
+          },
+          "data_description": {
+            "persons": "None of them may be home.",
+            "end": "The range may cross midnight, 22:00 to 07:00 for instance.",
+            "zones": "As camera/zone. A camera with no chosen zone is watched entirely."
+          }
+        },
+        "inside": {
+          "title": "Indoor cameras",
+          "description": "An empty condition is ignored. Without any condition, every detection is reported, even when you are home.",
+          "data": {
+            "cameras": "Cameras",
+            "modes": "Only when the alarm is",
+            "persons": "Only when these people are away",
+            "start": "From",
+            "end": "Until",
+            "match": "Requires",
+            "zones": "Zones (optional)"
+          },
+          "data_description": {
+            "persons": "None of them may be home.",
+            "end": "The range may cross midnight, 22:00 to 07:00 for instance.",
+            "zones": "As camera/zone. A camera with no chosen zone is watched entirely."
+          }
+        },
+        "reconfigure": {
+          "title": "Edit settings",
+          "menu_options": {
+            "edit_person": "Phone and content",
+            "edit_outside": "Outdoor cameras",
+            "edit_inside": "Indoor cameras"
+          }
+        },
+        "edit_person": {
+          "title": "Phone and content",
+          "description": "Each person has their own cameras, conditions and silences.",
+          "data": {
+            "name": "Name",
+            "phones": "Phone",
+            "labels": "Objects to report",
+            "severity": "Event type",
+            "photo": "Photo",
+            "final": "When the detection ends",
+            "silence": "Silence button duration",
+            "cooldown": "Minimum delay between two notifications from a camera"
+          },
+          "data_description": {
+            "labels": "Empty: every object.",
+            "photo": "Anything but the thumbnail needs snapshots enabled in Frigate.",
+            "final": "The photo is replaced silently. Beyond 45 seconds, the animated preview replaces the clip, too large for a notification.",
+            "cooldown": "0: no delay."
+          }
+        },
+        "edit_outside": {
+          "title": "Outdoor cameras",
+          "description": "An empty condition is ignored. Without any condition, every detection is reported.",
+          "data": {
+            "cameras": "Cameras",
+            "modes": "Only when the alarm is",
+            "persons": "Only when these people are away",
+            "start": "From",
+            "end": "Until",
+            "match": "Requires",
+            "zones": "Zones (optional)"
+          },
+          "data_description": {
+            "persons": "None of them may be home.",
+            "end": "The range may cross midnight, 22:00 to 07:00 for instance.",
+            "zones": "As camera/zone. A camera with no chosen zone is watched entirely."
+          }
+        },
+        "edit_inside": {
+          "title": "Indoor cameras",
+          "description": "An empty condition is ignored. Without any condition, every detection is reported, even when you are home.",
+          "data": {
+            "cameras": "Cameras",
+            "modes": "Only when the alarm is",
+            "persons": "Only when these people are away",
+            "start": "From",
+            "end": "Until",
+            "match": "Requires",
+            "zones": "Zones (optional)"
+          },
+          "data_description": {
+            "persons": "None of them may be home.",
+            "end": "The range may cross midnight, 22:00 to 07:00 for instance.",
+            "zones": "As camera/zone. A camera with no chosen zone is watched entirely."
+          }
+        }
+      },
+      "error": {
+        "name_required": "Enter a name.",
+        "phone_required": "Choose at least one phone.",
+        "camera_required": "Choose at least one camera, outdoor or indoor.",
+        "hours": "Enter two different times, or none."
+      },
+      "abort": {
+        "reconfigure_successful": "Settings saved."
+      }
+    }
+  },
+  "selector": {
+    "modes": {
+      "options": {
+        "disarmed": "Disarmed",
+        "armed_away": "Away",
+        "armed_night": "Night",
+        "armed_home": "Home",
+        "armed_vacation": "Vacation"
+      }
+    },
+    "severity": {
+      "options": {
+        "all": "Alerts and detections",
+        "alert": "Alerts only"
+      }
+    },
+    "photo": {
+      "options": {
+        "thumbnail": "Thumbnail",
+        "snapshot": "Full image",
+        "crop": "Image cropped on the object",
+        "box": "Full image with box"
+      }
+    },
+    "final": {
+      "options": {
+        "clip": "Video clip",
+        "gif": "Animated preview",
+        "photo": "Nothing, keep the photo"
+      }
+    },
+    "match": {
+      "options": {
+        "all": "All of these conditions",
+        "any": "Any one of them"
+      }
+    }
+  },
+  "entity": {
+    "switch": {
+      "enabled": {
+        "name": "Notifications"
+      }
+    },
+    "button": {
+      "test": {
+        "name": "Send a test"
+      }
+    },
+    "sensor": {
+      "last": {
+        "name": "Last detection"
+      }
+    }
+  }
+}

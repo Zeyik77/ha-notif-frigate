@@ -1,0 +1,4 @@
+pytest-homeassistant-custom-component==0.13.375
+habluetooth==7.1.2
+tzdata==2026.6
+paho-mqtt>=2.1

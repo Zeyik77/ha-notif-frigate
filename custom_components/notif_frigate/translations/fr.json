@@ -1,0 +1,294 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Réglages communs",
+        "description": "Les notifications partent des détections de Frigate, reçues par MQTT.",
+        "data": {
+          "panel": "Alarme (facultatif)",
+          "topic": "Préfixe MQTT de Frigate"
+        },
+        "data_description": {
+          "panel": "Pour prévenir ou non selon le mode de l'alarme.",
+          "topic": "« frigate » sauf si « topic_prefix » a été changé dans Frigate."
+        }
+      },
+      "person": {
+        "title": "Téléphone et contenu",
+        "description": "Chaque personne a ses propres caméras, conditions et silences.",
+        "data": {
+          "name": "Nom",
+          "phones": "Téléphone",
+          "labels": "Objets à signaler",
+          "severity": "Type d'événement",
+          "photo": "Photo",
+          "final": "À la fin de la détection",
+          "silence": "Durée du bouton Silence",
+          "cooldown": "Délai minimum entre deux notifications d'une caméra"
+        },
+        "data_description": {
+          "labels": "Vide : tous les objets.",
+          "photo": "Autre chose que la vignette demande que les instantanés (snapshots) soient activés dans Frigate.",
+          "final": "La photo est remplacée sans son. Au-delà de 45 secondes, l'aperçu animé remplace le clip, trop lourd pour une notification.",
+          "cooldown": "0 : aucun délai."
+        }
+      },
+      "outside": {
+        "title": "Caméras extérieures",
+        "description": "Une condition laissée vide ne compte pas. Sans aucune condition, chaque détection est signalée.",
+        "data": {
+          "cameras": "Caméras",
+          "modes": "Seulement quand l'alarme est",
+          "persons": "Seulement quand ces personnes sont absentes",
+          "start": "À partir de",
+          "end": "Jusqu'à",
+          "match": "Il faut",
+          "zones": "Zones (facultatif)"
+        },
+        "data_description": {
+          "persons": "Aucune ne doit être à la maison.",
+          "end": "La plage peut passer minuit, de 22:00 à 07:00 par exemple.",
+          "zones": "Sous la forme caméra/zone. Une caméra sans zone choisie est surveillée en entier."
+        }
+      },
+      "inside": {
+        "title": "Caméras intérieures",
+        "description": "Une condition laissée vide ne compte pas. Sans aucune condition, chaque détection est signalée, même quand tu es à la maison.",
+        "data": {
+          "cameras": "Caméras",
+          "modes": "Seulement quand l'alarme est",
+          "persons": "Seulement quand ces personnes sont absentes",
+          "start": "À partir de",
+          "end": "Jusqu'à",
+          "match": "Il faut",
+          "zones": "Zones (facultatif)"
+        },
+        "data_description": {
+          "persons": "Aucune ne doit être à la maison.",
+          "end": "La plage peut passer minuit, de 22:00 à 07:00 par exemple.",
+          "zones": "Sous la forme caméra/zone. Une caméra sans zone choisie est surveillée en entier."
+        }
+      }
+    },
+    "error": {
+      "name_required": "Donne un nom.",
+      "phone_required": "Choisis au moins un téléphone.",
+      "camera_required": "Choisis au moins une caméra, à l'extérieur ou à l'intérieur.",
+      "hours": "Indique deux heures différentes, ou aucune."
+    },
+    "abort": {
+      "no_mqtt": "Il faut d'abord l'intégration MQTT, reliée au même broker que Frigate."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Réglages communs",
+        "description": "Les notifications partent des détections de Frigate, reçues par MQTT.",
+        "data": {
+          "panel": "Alarme (facultatif)",
+          "topic": "Préfixe MQTT de Frigate"
+        },
+        "data_description": {
+          "panel": "Pour prévenir ou non selon le mode de l'alarme.",
+          "topic": "« frigate » sauf si « topic_prefix » a été changé dans Frigate."
+        }
+      }
+    }
+  },
+  "config_subentries": {
+    "person": {
+      "entry_type": "Personne",
+      "initiate_flow": {
+        "user": "Ajouter une personne",
+        "reconfigure": "Modifier les réglages"
+      },
+      "step": {
+        "person": {
+          "title": "Téléphone et contenu",
+          "description": "Chaque personne a ses propres caméras, conditions et silences.",
+          "data": {
+            "name": "Nom",
+            "phones": "Téléphone",
+            "labels": "Objets à signaler",
+            "severity": "Type d'événement",
+            "photo": "Photo",
+            "final": "À la fin de la détection",
+            "silence": "Durée du bouton Silence",
+            "cooldown": "Délai minimum entre deux notifications d'une caméra"
+          },
+          "data_description": {
+            "labels": "Vide : tous les objets.",
+            "photo": "Autre chose que la vignette demande que les instantanés (snapshots) soient activés dans Frigate.",
+            "final": "La photo est remplacée sans son. Au-delà de 45 secondes, l'aperçu animé remplace le clip, trop lourd pour une notification.",
+            "cooldown": "0 : aucun délai."
+          }
+        },
+        "outside": {
+          "title": "Caméras extérieures",
+          "description": "Une condition laissée vide ne compte pas. Sans aucune condition, chaque détection est signalée.",
+          "data": {
+            "cameras": "Caméras",
+            "modes": "Seulement quand l'alarme est",
+            "persons": "Seulement quand ces personnes sont absentes",
+            "start": "À partir de",
+            "end": "Jusqu'à",
+            "match": "Il faut",
+            "zones": "Zones (facultatif)"
+          },
+          "data_description": {
+            "persons": "Aucune ne doit être à la maison.",
+            "end": "La plage peut passer minuit, de 22:00 à 07:00 par exemple.",
+            "zones": "Sous la forme caméra/zone. Une caméra sans zone choisie est surveillée en entier."
+          }
+        },
+        "inside": {
+          "title": "Caméras intérieures",
+          "description": "Une condition laissée vide ne compte pas. Sans aucune condition, chaque détection est signalée, même quand tu es à la maison.",
+          "data": {
+            "cameras": "Caméras",
+            "modes": "Seulement quand l'alarme est",
+            "persons": "Seulement quand ces personnes sont absentes",
+            "start": "À partir de",
+            "end": "Jusqu'à",
+            "match": "Il faut",
+            "zones": "Zones (facultatif)"
+          },
+          "data_description": {
+            "persons": "Aucune ne doit être à la maison.",
+            "end": "La plage peut passer minuit, de 22:00 à 07:00 par exemple.",
+            "zones": "Sous la forme caméra/zone. Une caméra sans zone choisie est surveillée en entier."
+          }
+        },
+        "reconfigure": {
+          "title": "Modifier les réglages",
+          "menu_options": {
+            "edit_person": "Téléphone et contenu",
+            "edit_outside": "Caméras extérieures",
+            "edit_inside": "Caméras intérieures"
+          }
+        },
+        "edit_person": {
+          "title": "Téléphone et contenu",
+          "description": "Chaque personne a ses propres caméras, conditions et silences.",
+          "data": {
+            "name": "Nom",
+            "phones": "Téléphone",
+            "labels": "Objets à signaler",
+            "severity": "Type d'événement",
+            "photo": "Photo",
+            "final": "À la fin de la détection",
+            "silence": "Durée du bouton Silence",
+            "cooldown": "Délai minimum entre deux notifications d'une caméra"
+          },
+          "data_description": {
+            "labels": "Vide : tous les objets.",
+            "photo": "Autre chose que la vignette demande que les instantanés (snapshots) soient activés dans Frigate.",
+            "final": "La photo est remplacée sans son. Au-delà de 45 secondes, l'aperçu animé remplace le clip, trop lourd pour une notification.",
+            "cooldown": "0 : aucun délai."
+          }
+        },
+        "edit_outside": {
+          "title": "Caméras extérieures",
+          "description": "Une condition laissée vide ne compte pas. Sans aucune condition, chaque détection est signalée.",
+          "data": {
+            "cameras": "Caméras",
+            "modes": "Seulement quand l'alarme est",
+            "persons": "Seulement quand ces personnes sont absentes",
+            "start": "À partir de",
+            "end": "Jusqu'à",
+            "match": "Il faut",
+            "zones": "Zones (facultatif)"
+          },
+          "data_description": {
+            "persons": "Aucune ne doit être à la maison.",
+            "end": "La plage peut passer minuit, de 22:00 à 07:00 par exemple.",
+            "zones": "Sous la forme caméra/zone. Une caméra sans zone choisie est surveillée en entier."
+          }
+        },
+        "edit_inside": {
+          "title": "Caméras intérieures",
+          "description": "Une condition laissée vide ne compte pas. Sans aucune condition, chaque détection est signalée, même quand tu es à la maison.",
+          "data": {
+            "cameras": "Caméras",
+            "modes": "Seulement quand l'alarme est",
+            "persons": "Seulement quand ces personnes sont absentes",
+            "start": "À partir de",
+            "end": "Jusqu'à",
+            "match": "Il faut",
+            "zones": "Zones (facultatif)"
+          },
+          "data_description": {
+            "persons": "Aucune ne doit être à la maison.",
+            "end": "La plage peut passer minuit, de 22:00 à 07:00 par exemple.",
+            "zones": "Sous la forme caméra/zone. Une caméra sans zone choisie est surveillée en entier."
+          }
+        }
+      },
+      "error": {
+        "name_required": "Donne un nom.",
+        "phone_required": "Choisis au moins un téléphone.",
+        "camera_required": "Choisis au moins une caméra, à l'extérieur ou à l'intérieur.",
+        "hours": "Indique deux heures différentes, ou aucune."
+      },
+      "abort": {
+        "reconfigure_successful": "Réglages enregistrés."
+      }
+    }
+  },
+  "selector": {
+    "modes": {
+      "options": {
+        "disarmed": "Désarmée",
+        "armed_away": "Absent",
+        "armed_night": "Nuit",
+        "armed_home": "Présent",
+        "armed_vacation": "Vacances"
+      }
+    },
+    "severity": {
+      "options": {
+        "all": "Alertes et détections",
+        "alert": "Alertes seulement"
+      }
+    },
+    "photo": {
+      "options": {
+        "thumbnail": "Vignette",
+        "snapshot": "Image entière",
+        "crop": "Image recadrée sur l'objet",
+        "box": "Image entière avec cadre"
+      }
+    },
+    "final": {
+      "options": {
+        "clip": "Clip vidéo",
+        "gif": "Aperçu animé",
+        "photo": "Rien, garder la photo"
+      }
+    },
+    "match": {
+      "options": {
+        "all": "Toutes ces conditions",
+        "any": "Une seule suffit"
+      }
+    }
+  },
+  "entity": {
+    "switch": {
+      "enabled": {
+        "name": "Notifications"
+      }
+    },
+    "button": {
+      "test": {
+        "name": "Envoyer un essai"
+      }
+    },
+    "sensor": {
+      "last": {
+        "name": "Dernière détection"
+      }
+    }
+  }
+}

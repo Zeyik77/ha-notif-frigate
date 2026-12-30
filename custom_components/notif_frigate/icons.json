@@ -1,0 +1,22 @@
+{
+  "entity": {
+    "switch": {
+      "enabled": {
+        "default": "mdi:bell-ring",
+        "state": {
+          "off": "mdi:bell-off"
+        }
+      }
+    },
+    "button": {
+      "test": {
+        "default": "mdi:bell-check-outline"
+      }
+    },
+    "sensor": {
+      "last": {
+        "default": "mdi:motion-sensor"
+      }
+    }
+  }
+}
