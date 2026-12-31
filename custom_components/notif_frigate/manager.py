@@ -187,8 +187,8 @@ class Recipient:
         self.silenced[camera] = until
         self.manager.changed()
         self._send(
-            "Caméra en silence",
-            f"{frigate.camera_label(self.hass, entity_id)} : plus de notification jusqu'à {dt_util.as_local(until):%H:%M}.",
+            self._title(entity_id),
+            f"En silence jusqu'à {dt_util.as_local(until):%H:%M}.",
             {"tag": f"{DOMAIN}_silence_{camera}", "push": QUIET, "notification_icon": "mdi:cctv-off",
              "color": "#607D8B", "actions": [
                 {"action": f"{ACTION_RESUME}|{self.id}|{camera}", "title": "Réactiver maintenant"},
@@ -224,7 +224,7 @@ class Recipient:
     @callback
     def _send_detection(self, entity_id: str, after: dict[str, Any], labels: list[str], first: bool = False) -> None:
         extra = {**self._photo(entity_id, after), "push": {} if first else QUIET}
-        self._send_review(entity_id, after, labels, "", extra)
+        self._send_review(entity_id, after, labels, extra)
 
     async def _async_send_final(self, entity_id: str, after: dict[str, Any], labels: list[str]) -> None:
         """Remplace la photo par le clip, sans son. Si le clip n'est pas lisible, la photo reste."""
@@ -249,15 +249,14 @@ class Recipient:
             extra = self._photo(entity_id, after)
         else:
             extra = {"url": clip, "clickAction": clip, key: media, "attachment": {"url": media, "content-type": kind}}
-        self._send_review(
-            entity_id, after, labels, f", pendant {spoken(seconds)}" if seconds else "", {**extra, "push": QUIET}
-        )
+        self._send_review(entity_id, after, labels, {**extra, "push": QUIET})
 
-    def _send_review(
-        self, entity_id: str, after: dict[str, Any], labels: list[str], detail: str, extra: dict[str, Any]
-    ) -> None:
+    def _title(self, entity_id: str) -> str:
+        return f"Caméra {frigate.camera_label(self.hass, entity_id)}"
+
+    def _send_review(self, entity_id: str, after: dict[str, Any], labels: list[str], extra: dict[str, Any]) -> None:
         camera = after["camera"]
-        self._send(headline(labels), f"Caméra {frigate.camera_label(self.hass, entity_id)}{detail}", {
+        self._send(self._title(entity_id), detected(labels), {
             "tag": f"{DOMAIN}_{after['id']}", "group": f"{DOMAIN}_{camera}", **extra,
             "actions": [
                 {"action": "URI", "title": "Voir en direct", "uri": live(entity_id)},
@@ -295,7 +294,7 @@ class Recipient:
         entity_id = next(entity_id for group in self.groups for entity_id in group[CONF_CAMERAS])
         photo = f"/api/camera_proxy/{entity_id}"
         payload = {
-            "title": "Essai réussi", "message": f"Caméra {frigate.camera_label(self.hass, entity_id)}",
+            "title": self._title(entity_id), "message": "Essai réussi",
             "data": {
                 **ICON, "tag": f"{DOMAIN}_essai", "ttl": 0, "priority": "high", "url": live(entity_id),
                 "clickAction": live(entity_id), "image": photo, "attachment": {"url": photo, "content-type": "jpeg"},
@@ -416,7 +415,7 @@ def names(labels: list[str]) -> str:
     return ", ".join(LABELS.get(label, str(label).replace("_", " ").capitalize()) for label in labels)
 
 
-def headline(labels: list[str]) -> str:
+def detected(labels: list[str]) -> str:
     """« Chat détecté », « Personne détectée », ou la liste s'il y a plusieurs objets."""
     if len(labels) == 1 and labels[0] in LABELS:
         return f"{names(labels)} détecté{'e' if labels[0] in FEMININE else ''}"
@@ -426,10 +425,6 @@ def headline(labels: list[str]) -> str:
 def duration(after: dict[str, Any]) -> int | None:
     start, end = after.get("start_time"), after.get("end_time")
     return max(1, round(end - start)) if start and end else None
-
-
-def spoken(seconds: int) -> str:
-    return f"{seconds} s" if seconds < 60 else f"{seconds // 60} min {seconds % 60:02} s"
 
 
 def live(entity_id: str) -> str:

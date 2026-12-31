@@ -1,5 +1,10 @@
 # Versions
 
+## 1.3.0
+
+- La caméra passe en titre, et l'objet détecté dessous : « Caméra Arrière », « Personne détectée ».
+- La durée de la détection n'est plus affichée.
+
 ## 1.2.0
 
 - Correction : une erreur s'affichait à la place de la photo à la fin de la détection.
