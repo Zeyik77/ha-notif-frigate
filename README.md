@@ -31,7 +31,8 @@ Se règlent aussi par personne : objets signalés, alertes seulement ou aussi le
 
 ## Fonctionnement
 
-- **Une notification par détection** : la photo sonne, puis le clip la remplace sans son. Au-delà de 45 secondes, l'aperçu animé remplace le clip, trop lourd ; toucher la notification ouvre le clip entier.
+- **Une notification par détection** : la photo sonne, puis le clip la remplace sans son. Au-delà de 45 secondes, l'aperçu animé remplace le clip, trop lourd ; toucher la notification ouvre le clip entier. Si le clip manque ou si l'iPhone ne sait pas le lire, la photo reste.
+- **Noms des caméras** : les accents des mots courants sont remis (Cote devient Côté). Pour un autre nom, renommer l'entité de la caméra dans Home Assistant.
 - **Icône de caméra** à la place du logo de Home Assistant, avec une version récente de l'application iPhone.
 - **Voir en direct** ouvre la caméra dans l'application.
 - **Silence** ne coupe que cette caméra, pour cette personne, et tient après un redémarrage.
@@ -44,7 +45,7 @@ Se règlent aussi par personne : objets signalés, alertes seulement ou aussi le
 |---|---|
 | `switch.notif_frigate_<nom>` | Coupe toutes les notifications de la personne ; les rétablir lève aussi les silences |
 | `button.notif_frigate_<nom>_essai` | Envoie une notification d'essai |
-| `sensor.notif_frigate_<nom>_derniere_detection` | « Envoyée », ou la raison du refus ; attribut `historique` avec les 20 dernières |
+| `sensor.notif_frigate_<nom>_derniere_detection` | « Envoyée », la raison du refus ou celle d'un clip manquant ; attribut `historique` avec les 20 dernières |
 
 ## Publier une nouvelle version
 

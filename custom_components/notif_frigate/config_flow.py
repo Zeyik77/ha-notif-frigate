@@ -66,7 +66,7 @@ def _person_schema(hass: HomeAssistant, name: str | None, current: dict[str, Any
         vol.Required(CONF_NAME, default=name or vol.UNDEFINED): sel.TextSelector(),
         vol.Required(CONF_PHONES, default=values[CONF_PHONES]): _list(phones),
         vol.Optional(CONF_LABELS, default=values[CONF_LABELS]): _list(
-            [sel.SelectOptionDict(value=k, label=v.capitalize()) for k, v in LABELS.items()]
+            [sel.SelectOptionDict(value=k, label=v) for k, v in LABELS.items()]
         ),
         vol.Required(CONF_SEVERITY, default=values[CONF_SEVERITY]): _choice(["all", "alert"], CONF_SEVERITY),
         vol.Required(CONF_PHOTO, default=values[CONF_PHOTO]): _choice(list(PHOTOS), CONF_PHOTO),

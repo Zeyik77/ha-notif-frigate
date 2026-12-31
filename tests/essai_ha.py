@@ -25,8 +25,19 @@ BASE = f"http://127.0.0.1:{PORT}"
 ROOT = Path(__file__).parents[1]
 FAKE = '''
 import json
+from aiohttp import web
+from homeassistant.components.http import HomeAssistantView
+
+class Clip(HomeAssistantView):
+    url = "/api/frigate/notifications/{event}/avant/clip.mp4"
+    name = "faux:clip"
+    requires_auth = False
+
+    async def get(self, request, event):
+        return web.Response(body=b"....ftypiso5 moov avc1 moof", content_type="video/mp4")
 
 async def async_setup(hass, config):
+    hass.http.register_view(Clip())
     path = hass.config.path("telephone.txt")
 
     def write(data):
@@ -156,6 +167,7 @@ def scenario(process, phone):
     photo, clip = wait("photo puis clip non reçus", lambda: received(2), 30)
     assert photo["data"]["attachment"]["url"].endswith("/r1-ev/thumbnail.jpg"), photo
     assert clip["data"]["attachment"]["url"].endswith("/r1-ev/avant/clip.mp4"), clip
+    assert clip["data"]["attachment"]["content-type"] == "mpeg4", clip
     assert clip["data"]["tag"] == photo["data"]["tag"]
     assert state("sensor.notif_frigate_essai_derniere_detection")["state"] == "Envoyée"
     print("Photo puis clip")
@@ -201,7 +213,7 @@ def run():
     )
     fake = config / "custom_components" / "faux_tel"
     fake.mkdir()
-    (fake / "manifest.json").write_text('{"domain": "faux_tel", "name": "Faux", "version": "1.0.0"}')
+    (fake / "manifest.json").write_text('{"domain": "faux_tel", "name": "Faux", "version": "1.0.0", "dependencies": ["http"]}')
     (fake / "__init__.py").write_text(FAKE)
     out = config / "sortie.txt"
     with out.open("w") as stream:

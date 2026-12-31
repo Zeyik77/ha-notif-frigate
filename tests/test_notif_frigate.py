@@ -2,6 +2,7 @@
 import json
 from datetime import datetime, timedelta
 from pathlib import Path
+from types import SimpleNamespace
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -48,6 +49,22 @@ async def ha(hass, freezer, mqtt_mock):
     return hass
 
 
+BASE = "http://127.0.0.1:8123/api/frigate/notifications"
+MP4 = b"\0\0\0\x20ftypiso5 moov avc1 moof"
+
+
+@pytest.fixture(autouse=True)
+def frigate(hass, aioclient_mock, monkeypatch):
+    """Frigate répond, sans attente entre les essais."""
+    for name in ("FINAL_DELAY", "RETRY_DELAY"):
+        monkeypatch.setattr(f"custom_components.notif_frigate.manager.{name}", 0)
+    hass.config.api = SimpleNamespace(use_ssl=False, port=8123)
+    for name in ("avant", "salon"):
+        aioclient_mock.get(f"{BASE}/1.1-ev/{name}/clip.mp4", content=MP4)
+    aioclient_mock.get(f"{BASE}/1.1-abc/review_preview.gif", content=b"GIF89a")
+    return aioclient_mock
+
+
 @pytest.fixture
 def phone(ha):
     return async_mock_service(ha, "notify", "mobile_app_thomas")
@@ -84,7 +101,7 @@ async def review(hass, kind, rid="1.1-abc", camera="avant", objects=("person",),
 async def later(hass, freezer, seconds):
     freezer.tick(timedelta(seconds=seconds))
     async_fire_time_changed(hass)
-    await hass.async_block_till_done()
+    await hass.async_block_till_done(wait_background_tasks=True)
 
 
 def person(base=THOMAS, outside=None, **extra):
@@ -104,7 +121,7 @@ async def test_photo_puis_clip(ha, phone, freezer):
     await setup(ha)
     await review(ha, "new")
     data = phone[0].data
-    assert data["title"] == "Avant : personne" and data["message"] == "Détection à 15:00"
+    assert data["title"] == "Personne détectée" and data["message"] == "Caméra Avant"
     assert data["data"]["attachment"] == {
         "url": "/api/frigate/notifications/1.1-ev/thumbnail.jpg", "content-type": "jpeg"}
     assert data["data"]["push"] == {} and data["data"]["notification_icon"] == "mdi:cctv"
@@ -112,13 +129,12 @@ async def test_photo_puis_clip(ha, phone, freezer):
     await review(ha, "update")
     assert len(phone) == 1
     await review(ha, "end")
-    assert len(phone) == 1
     await later(ha, freezer, 6)
     final = phone[1].data
     assert final["data"]["tag"] == data["data"]["tag"]
     assert final["data"]["attachment"] == {
-        "url": "/api/frigate/notifications/1.1-ev/avant/clip.mp4", "content-type": "mp4"}
-    assert final["data"]["push"]["sound"] == "none" and final["message"] == "Détection de 15:00 à 15:00"
+        "url": "/api/frigate/notifications/1.1-ev/avant/clip.mp4", "content-type": "mpeg4"}
+    assert final["data"]["push"]["sound"] == "none" and final["message"] == "Caméra Avant, pendant 20 s"
     assert last(ha) == "Envoyée"
 
 
@@ -129,13 +145,43 @@ async def test_longue_detection_en_apercu(ha, phone, freezer):
     await later(ha, freezer, 6)
     assert phone[1].data["data"]["attachment"]["url"].endswith("1.1-abc/review_preview.gif")
     assert "video" not in phone[1].data["data"]
+    assert phone[1].data["message"] == "Caméra Avant, pendant 5 min 00 s"
+
+
+@pytest.mark.parametrize(("answer", "reason"), [
+    ({"status": 404}, "pas disponible dans Frigate (404)"),
+    ({"content": MP4.replace(b"avc1", b"hev1")}, "format vidéo non lu par l'iPhone (hev1)"),
+    ({"content": b""}, "clip vide"),
+    ({"exc": TimeoutError()}, "pas de réponse (TimeoutError)"),
+])
+async def test_clip_illisible_photo_gardee(ha, phone, freezer, frigate, answer, reason):
+    frigate.clear_requests()
+    frigate.get(f"{BASE}/1.1-ev/avant/clip.mp4", **answer)
+    await setup(ha)
+    await review(ha, "new")
+    await review(ha, "end")
+    await later(ha, freezer, 6)
+    assert frigate.call_count == 2 and len(phone) == 2
+    assert phone[1].data["data"]["attachment"] == phone[0].data["data"]["attachment"]
+    assert phone[1].data["data"]["url"] == phone[0].data["data"]["url"]
+    assert last(ha) == f"Envoyée, photo gardée : {reason}"
+
+
+async def test_noms_lisibles(ha, phone):
+    ha.states.async_set("camera.cote", "recording", {"camera_name": "cote", "friendly_name": "Cote"})
+    ha.states.async_set("camera.porte_arriere", "recording", {"camera_name": "porte_arriere"})
+    await setup(ha, person(labels=["cat", "robot_lawnmower"], outside={"cameras": ["camera.cote", "camera.porte_arriere"]}))
+    await review(ha, "new", camera="cote", objects=["cat"])
+    await review(ha, "new", rid="2", camera="porte_arriere", objects=["robot_lawnmower"])
+    assert [(c.data["title"], c.data["message"]) for c in phone] == [
+        ("Chat détecté", "Caméra Côté"), ("Robot lawnmower", "Caméra Porte arrière")]
 
 
 async def test_garder_la_photo_et_nouvel_objet(ha, phone, freezer):
     await setup(ha, person(final="photo", labels=[]))
     await review(ha, "new", objects=["car"])
     await review(ha, "update", objects=["car", "person-verified"])
-    assert [c.data["title"] for c in phone] == ["Avant : voiture", "Avant : voiture, personne"]
+    assert [c.data["title"] for c in phone] == ["Voiture détectée", "Voiture, Personne"]
     assert phone[1].data["data"]["push"]["sound"] == "none"
     await review(ha, "end", objects=["car", "person"])
     await later(ha, freezer, 6)
@@ -146,7 +192,7 @@ async def test_objet_et_type(ha, phone):
     await setup(ha, person(severity="alert"))
     await review(ha, "new", objects=["car"])
     await review(ha, "end", objects=["car"])
-    assert last(ha) == "Non envoyée : objet non suivi (voiture)"
+    assert last(ha) == "Non envoyée : objet non suivi (Voiture)"
     await review(ha, "new", rid="2", severity="detection")
     assert not phone
     await review(ha, "update", rid="2", severity="alert")  # Frigate a reclassé la détection
@@ -179,7 +225,7 @@ async def test_reglages_separes_et_presence(ha, phone, julie):
     await review(ha, "end")
     assert last(ha, "julie") == "Non envoyée : Julie et Thomas à la maison"
     await review(ha, "new", rid="2")
-    assert (len(phone), len(julie)) == (2, 1)
+    assert (len(phone), len(julie)) == (3, 1)  # avec le clip de la première
 
 
 @pytest.mark.parametrize(("hour", "count"), [(21, 0), (22, 1), (3, 1), (7, 0)])
@@ -202,7 +248,7 @@ async def test_silence_par_camera_et_redemarrage(ha, phone, freezer):
     ha.states.async_set(PANEL, "armed_away")
     await review(ha, "new")
     await press(ha, phone[0].data["data"]["actions"][1])
-    assert phone[1].data["message"] == "Plus de notification de cette caméra jusqu'à 15:30."
+    assert phone[1].data["message"] == "Avant : plus de notification jusqu'à 15:30."
     assert phone[1].data["data"]["notification_icon"] == "mdi:cctv-off"
     await review(ha, "end")
     await later(ha, freezer, 6)

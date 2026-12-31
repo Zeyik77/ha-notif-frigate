@@ -3,7 +3,7 @@
 from homeassistant.const import Platform
 
 DOMAIN = "notif_frigate"
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 PLATFORMS = [Platform.BUTTON, Platform.SENSOR, Platform.SWITCH]
 SUBENTRY_PERSON = "person"
 
@@ -49,13 +49,22 @@ PHOTOS = {
     "box": "snapshot.jpg?bbox=1",
 }
 LABELS = {
-    "person": "personne", "car": "voiture", "dog": "chien", "cat": "chat", "bicycle": "vélo", "motorcycle": "moto",
-    "package": "colis", "bird": "oiseau", "truck": "camion", "bus": "bus", "license_plate": "plaque",
+    "person": "Personne", "car": "Voiture", "dog": "Chien", "cat": "Chat", "bicycle": "Vélo", "motorcycle": "Moto",
+    "package": "Colis", "bird": "Oiseau", "truck": "Camion", "bus": "Bus", "license_plate": "Plaque",
+}
+FEMININE = {"person", "car", "motorcycle", "license_plate"}
+# Frigate n'accepte pas les accents dans les noms de caméras
+ACCENTS = {
+    "cote": "côté", "arriere": "arrière", "entree": "entrée", "allee": "allée", "derriere": "derrière",
+    "etage": "étage", "exterieur": "extérieur", "exterieure": "extérieure",
+    "interieur": "intérieur", "interieure": "intérieure", "cloture": "clôture", "veranda": "véranda",
+    "bebe": "bébé",
 }
 
 ACTION_SILENCE = "NOTIF_FRIGATE_SILENCE"
 ACTION_RESUME = "NOTIF_FRIGATE_REACTIVER"
 FINAL_DELAY = 5  # secondes laissées à Frigate pour écrire le clip
+RETRY_DELAY = 10  # secondes avant un second et dernier essai si le clip n'est pas prêt
 CLIP_MAX = 45  # secondes ; au-delà le clip risque de dépasser les 50 Mo permis dans une notification
 FORGET = 6 * 3600  # une détection dont la fin n'arrive jamais est oubliée
 HISTORY = 20

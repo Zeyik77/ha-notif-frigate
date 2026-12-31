@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+import asyncio
+from collections.abc import Callable, Coroutine
 from dataclasses import dataclass, field
 from datetime import datetime, time, timedelta
 import json
@@ -13,7 +14,6 @@ from homeassistant.components import mqtt
 from homeassistant.config_entries import ConfigEntry, ConfigSubentry
 from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
 from homeassistant.exceptions import ServiceValidationError
-from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
@@ -21,8 +21,8 @@ from . import frigate
 from .const import (
     ACTION_RESUME, ACTION_SILENCE, CLIP_MAX, CONF_CAMERAS, CONF_COOLDOWN, CONF_END, CONF_FINAL, CONF_LABELS,
     CONF_MATCH, CONF_MODES, CONF_PANEL, CONF_PERSONS, CONF_PHONES, CONF_PHOTO, CONF_SEVERITY, CONF_SILENCE,
-    CONF_START, CONF_TOPIC, CONF_ZONES, DOMAIN, FINAL_DELAY, FORGET, GROUP_DEFAULTS, GROUPS, HISTORY, LABELS, MODES,
-    PERSON_DEFAULTS, PHOTOS, SUBENTRY_PERSON,
+    CONF_START, CONF_TOPIC, CONF_ZONES, DOMAIN, FEMININE, FINAL_DELAY, FORGET, GROUP_DEFAULTS, GROUPS, HISTORY, LABELS, MODES,
+    PERSON_DEFAULTS, PHOTOS, RETRY_DELAY, SUBENTRY_PERSON,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -165,7 +165,7 @@ class Recipient:
                 found = (after.get("data") or {}).get("objects") or []
                 self._record(camera, found, f"Non envoyée : {review.reason}")
             elif self.options[CONF_FINAL] != "photo":
-                self.manager.later(FINAL_DELAY, lambda: self._send_final(entity_id, after, review.labels))
+                self.manager.run(self._async_send_final(entity_id, after, review.labels))
 
     def _too_soon(self, camera: str) -> str | None:
         last = self.last_sent.get(camera)
@@ -187,8 +187,8 @@ class Recipient:
         self.silenced[camera] = until
         self.manager.changed()
         self._send(
-            f"{frigate.camera_label(self.hass, entity_id)} en silence",
-            f"Plus de notification de cette caméra jusqu'à {dt_util.as_local(until):%H:%M}.",
+            "Caméra en silence",
+            f"{frigate.camera_label(self.hass, entity_id)} : plus de notification jusqu'à {dt_util.as_local(until):%H:%M}.",
             {"tag": f"{DOMAIN}_silence_{camera}", "push": QUIET, "notification_icon": "mdi:cctv-off",
              "color": "#607D8B", "actions": [
                 {"action": f"{ACTION_RESUME}|{self.id}|{camera}", "title": "Réactiver maintenant"},
@@ -213,36 +213,51 @@ class Recipient:
 
     # --- envoi --------------------------------------------------------------------------------------------------
 
-    @callback
-    def _send_detection(self, entity_id: str, after: dict[str, Any], labels: list[str], first: bool = False) -> None:
-        extra: dict[str, Any] = {"push": {} if first else QUIET, "url": live(entity_id), "clickAction": live(entity_id)}
+    def _photo(self, entity_id: str, after: dict[str, Any]) -> dict[str, Any]:
+        """La photo, avec la caméra en direct quand on touche la notification."""
+        extra: dict[str, Any] = {"url": live(entity_id), "clickAction": live(entity_id)}
         if detections := (after.get("data") or {}).get("detections"):
             photo = f"{frigate.base_path(self.hass, entity_id)}/{detections[0]}/{PHOTOS[self.options[CONF_PHOTO]]}"
             extra |= {"image": photo, "attachment": {"url": photo, "content-type": "jpeg"}}
-        self._send_review(entity_id, after, labels, f"Détection à {clock(after.get('start_time'))}", extra)
+        return extra
 
     @callback
-    def _send_final(self, entity_id: str, after: dict[str, Any], labels: list[str]) -> None:
-        """Remplace la photo par le clip, sans son."""
+    def _send_detection(self, entity_id: str, after: dict[str, Any], labels: list[str], first: bool = False) -> None:
+        extra = {**self._photo(entity_id, after), "push": {} if first else QUIET}
+        self._send_review(entity_id, after, labels, "", extra)
+
+    async def _async_send_final(self, entity_id: str, after: dict[str, Any], labels: list[str]) -> None:
+        """Remplace la photo par le clip, sans son. Si le clip n'est pas lisible, la photo reste."""
+        await asyncio.sleep(FINAL_DELAY)
         detections = (after.get("data") or {}).get("detections")
-        if self._muted(after["camera"]) or not detections:
+        if not detections:
             return
         base = frigate.base_path(self.hass, entity_id)
         clip = f"{base}/{detections[0]}/{after['camera']}/clip.mp4"
-        start, end = after.get("start_time"), after.get("end_time")
-        extra: dict[str, Any] = {"push": QUIET, "url": clip, "clickAction": clip}
-        if self.options[CONF_FINAL] == "clip" and (not start or not end or end - start <= CLIP_MAX):
-            extra |= {"video": clip, "attachment": {"url": clip, "content-type": "mp4"}}
+        seconds = duration(after)
+        if self.options[CONF_FINAL] == "clip" and (seconds is None or seconds <= CLIP_MAX):
+            media, kind, key = clip, "mpeg4", "video"
         else:
-            gif = f"{base}/{after['id']}/review_preview.gif"
-            extra |= {"image": gif, "attachment": {"url": gif, "content-type": "gif"}}
-        self._send_review(entity_id, after, labels, f"Détection de {clock(start)} à {clock(end)}", extra)
+            media, kind, key = f"{base}/{after['id']}/review_preview.gif", "gif", "image"
+        if problem := await frigate.async_media_problem(self.hass, media):
+            await asyncio.sleep(RETRY_DELAY)
+            problem = await frigate.async_media_problem(self.hass, media)
+        if self._muted(after["camera"]):
+            return
+        if problem:
+            self._record(after["camera"], labels, f"Envoyée, photo gardée : {problem}")
+            extra = self._photo(entity_id, after)
+        else:
+            extra = {"url": clip, "clickAction": clip, key: media, "attachment": {"url": media, "content-type": kind}}
+        self._send_review(
+            entity_id, after, labels, f", pendant {spoken(seconds)}" if seconds else "", {**extra, "push": QUIET}
+        )
 
     def _send_review(
-        self, entity_id: str, after: dict[str, Any], labels: list[str], message: str, extra: dict[str, Any]
+        self, entity_id: str, after: dict[str, Any], labels: list[str], detail: str, extra: dict[str, Any]
     ) -> None:
         camera = after["camera"]
-        self._send(f"{frigate.camera_label(self.hass, entity_id)} : {names(labels)}", message, {
+        self._send(headline(labels), f"Caméra {frigate.camera_label(self.hass, entity_id)}{detail}", {
             "tag": f"{DOMAIN}_{after['id']}", "group": f"{DOMAIN}_{camera}", **extra,
             "actions": [
                 {"action": "URI", "title": "Voir en direct", "uri": live(entity_id)},
@@ -280,7 +295,7 @@ class Recipient:
         entity_id = next(entity_id for group in self.groups for entity_id in group[CONF_CAMERAS])
         photo = f"/api/camera_proxy/{entity_id}"
         payload = {
-            "title": f"{frigate.camera_label(self.hass, entity_id)} : essai", "message": "Les notifications arrivent bien.",
+            "title": "Essai réussi", "message": f"Caméra {frigate.camera_label(self.hass, entity_id)}",
             "data": {
                 **ICON, "tag": f"{DOMAIN}_essai", "ttl": 0, "priority": "high", "url": live(entity_id),
                 "clickAction": live(entity_id), "image": photo, "attachment": {"url": photo, "content-type": "jpeg"},
@@ -312,7 +327,6 @@ class NotifManager:
         }
         self._listeners: set[Callable[[], None]] = set()
         self._stops: list[CALLBACK_TYPE] = []
-        self._timers: set[CALLBACK_TYPE] = set()
 
     async def async_load(self) -> None:
         saved = await self.store.async_load() or {}
@@ -342,22 +356,17 @@ class NotifManager:
 
     @callback
     def async_stop(self) -> None:
-        for stop in [*self._stops, *self._timers]:
+        for stop in self._stops:
             stop()
-        self._stops, self._timers = [], set()
+        self._stops = []
 
     async def async_save(self) -> None:
         await self.store.async_save(self._data())
 
     @callback
-    def later(self, seconds: float, action: Callable[[], None]) -> None:
-        @callback
-        def run(_now: datetime) -> None:
-            self._timers.discard(cancel)
-            action()
-
-        cancel = async_call_later(self.hass, seconds, run)
-        self._timers.add(cancel)
+    def run(self, job: Coroutine[Any, Any, None]) -> None:
+        """Tâche annulée si l'intégration est rechargée."""
+        self.entry.async_create_background_task(self.hass, job, f"{DOMAIN} clip")
 
     @callback
     def _on_message(self, message: mqtt.ReceiveMessage) -> None:
@@ -404,13 +413,24 @@ QUIET = {"sound": "none", "interruption-level": "passive"}
 
 
 def names(labels: list[str]) -> str:
-    return ", ".join(LABELS.get(label, str(label).replace("_", " ")) for label in labels)
+    return ", ".join(LABELS.get(label, str(label).replace("_", " ").capitalize()) for label in labels)
+
+
+def headline(labels: list[str]) -> str:
+    """« Chat détecté », « Personne détectée », ou la liste s'il y a plusieurs objets."""
+    if len(labels) == 1 and labels[0] in LABELS:
+        return f"{names(labels)} détecté{'e' if labels[0] in FEMININE else ''}"
+    return names(labels)
+
+
+def duration(after: dict[str, Any]) -> int | None:
+    start, end = after.get("start_time"), after.get("end_time")
+    return max(1, round(end - start)) if start and end else None
+
+
+def spoken(seconds: int) -> str:
+    return f"{seconds} s" if seconds < 60 else f"{seconds // 60} min {seconds % 60:02} s"
 
 
 def live(entity_id: str) -> str:
     return f"/?more-info-entity-id={entity_id}"
-
-
-def clock(timestamp: float | None) -> str:
-    when = dt_util.utc_from_timestamp(timestamp) if timestamp else dt_util.utcnow()
-    return f"{dt_util.as_local(when):%H:%M}"
